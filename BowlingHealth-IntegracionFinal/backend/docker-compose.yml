@@ -1,0 +1,52 @@
+# Una base de datos por servicio: cada servicio es dueño exclusivo de sus datos.
+# Solo escuchan en 127.0.0.1 (tu PC), no en la red.
+x-postgres: &postgres
+  image: postgres:16
+  restart: unless-stopped
+  healthcheck:
+    test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+    interval: 5s
+    retries: 10
+
+services:
+  db-clients:
+    <<: *postgres
+    environment:
+      POSTGRES_USER: ${CLIENTS_DB_USER}
+      POSTGRES_PASSWORD: ${CLIENTS_DB_PASSWORD}
+      POSTGRES_DB: ${CLIENTS_DB_NAME}
+    ports: ["127.0.0.1:${CLIENTS_DB_PORT}:5432"]
+    volumes: ["clients-data:/var/lib/postgresql/data"]
+
+  db-inventory:
+    <<: *postgres
+    environment:
+      POSTGRES_USER: ${INVENTORY_DB_USER}
+      POSTGRES_PASSWORD: ${INVENTORY_DB_PASSWORD}
+      POSTGRES_DB: ${INVENTORY_DB_NAME}
+    ports: ["127.0.0.1:${INVENTORY_DB_PORT}:5432"]
+    volumes: ["inventory-data:/var/lib/postgresql/data"]
+
+  db-orders:
+    <<: *postgres
+    environment:
+      POSTGRES_USER: ${ORDERS_DB_USER}
+      POSTGRES_PASSWORD: ${ORDERS_DB_PASSWORD}
+      POSTGRES_DB: ${ORDERS_DB_NAME}
+    ports: ["127.0.0.1:${ORDERS_DB_PORT}:5432"]
+    volumes: ["orders-data:/var/lib/postgresql/data"]
+
+  db-payments:
+    <<: *postgres
+    environment:
+      POSTGRES_USER: ${PAYMENTS_DB_USER}
+      POSTGRES_PASSWORD: ${PAYMENTS_DB_PASSWORD}
+      POSTGRES_DB: ${PAYMENTS_DB_NAME}
+    ports: ["127.0.0.1:${PAYMENTS_DB_PORT}:5432"]
+    volumes: ["payments-data:/var/lib/postgresql/data"]
+
+volumes:
+  clients-data:
+  inventory-data:
+  orders-data:
+  payments-data:

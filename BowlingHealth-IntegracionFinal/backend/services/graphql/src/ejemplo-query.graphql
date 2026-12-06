@@ -1,0 +1,17 @@
+# Postman: POST http://localhost:3005/graphql  (Authorization: Bearer <JWT del cliente>)
+query DetallePedido($id: ID!) {
+  orderDetail(id: $id) {
+    id
+    status
+    total
+    shipping { street number commune city }
+    items {
+      name
+      quantity
+      unitPrice
+      product { currentPrice available }   # Inventory
+    }
+    payment { status updatedAt }                          # Payments
+  }
+}
+# variables: { "id": "o-20261104-000001" }

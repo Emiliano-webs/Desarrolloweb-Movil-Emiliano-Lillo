@@ -1,0 +1,35 @@
+--- a/backend/services/graphql/src/index.ts
++++ b/backend/services/graphql/src/index.ts
+@@ -2,7 +2,7 @@
+ import { readFileSync } from "node:fs";
+ import { join } from "node:path";
+ import { NoSchemaIntrospectionCustomRule } from "graphql";
+-import { createSchema, createYoga } from "graphql-yoga";
++import { createSchema, createYoga, type Plugin } from "graphql-yoga";
+ import { authenticate, requireRole, verifyAccessToken } from "@shared/auth";
+ import { HttpError, asyncHandler } from "@shared/errors";
+ import { env } from "@shared/env";
+@@ -12,6 +12,14 @@
+ 
+ const isProd = process.env.NODE_ENV === "production";
+ 
++// graphql-yoga NO tiene la opción "validationRules": con ella los límites de profundidad y de campos (y la regla de
++// introspección) nunca se ejecutaban (INC10). Las reglas se agregan con un plugin en el hook onValidate.
++const useValidationRules = (rules: any[]): Plugin => ({
++  onValidate({ addValidationRule }) {
++    for (const rule of rules) addValidationRule(rule);
++  },
++});
++
+ // Sin express.json: Yoga lee su propio cuerpo (con tope de tamaño más abajo)
+ const app = createApp("graphql", { json: false });
+ 
+@@ -33,7 +41,7 @@
+     const cid = request.headers.get("x-correlation-id") ?? crypto.randomUUID();
+     return { user, cid, products: makeProductLoader(cid) };
+   },
+-  validationRules: [queryLimits(5, 60), ...(isProd ? [NoSchemaIntrospectionCustomRule] : [])],
++  plugins: [useValidationRules([queryLimits(5, 60), ...(isProd ? [NoSchemaIntrospectionCustomRule] : [])])],
+ });
+ 
+ // POST /graphql (S39): 30 por minuto por IP; cuerpo máximo 100 KB (se revisa antes de entregar a Yoga)

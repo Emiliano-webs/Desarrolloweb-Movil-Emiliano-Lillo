@@ -1,0 +1,3821 @@
+{
+  "info": {
+    "name": "Bowling Health - Backend (Evaluación U2)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Ejecutar en orden (carpeta por carpeta o con el Runner). Antes: completar adminPassword y webhookSecret en el entorno 'Bowling Health local' (valores de tu .env)."
+  },
+  "item": [
+    {
+      "name": "00 Preparación (usuarios internos)",
+      "description": "Crea los usuarios CAJERO y DESPACHO con el ADMIN inicial (el ADMIN se crea al iniciar Clients desde ADMIN_EMAIL/ADMIN_PASSWORD del .env).",
+      "item": [
+        {
+          "name": "S07 Login ADMIN (usa adminEmail y adminPassword del entorno)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 200', () => pm.expect([200].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"devuelve accessToken y rol ADMIN\", () => { const j = pm.response.json(); pm.expect(j.role).to.eql('ADMIN'); });",
+                  "pm.collectionVariables.set('adminToken', pm.response.json().accessToken);"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('runId')) pm.collectionVariables.set('runId', Date.now().toString());"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{clientsUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{adminEmail}}\",\"password\":\"{{adminPassword}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "S19 Admin crea usuario CAJERO",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 201', () => pm.expect([201].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"mustChangePassword y contrase\\u00f1a temporal solo en desarrollo\", () => { const j = pm.response.json(); pm.expect(j.mustChangePassword).to.be.true; pm.expect(j.temporaryPassword).to.be.a('string'); });",
+                  "pm.collectionVariables.set(\"cajeroEmail\", pm.response.json().email);",
+                  "pm.collectionVariables.set(\"cajeroPass\", pm.response.json().temporaryPassword);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{clientsUrl}}/admin/users",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"cajero{{runId}}@bowlinghealth.cl\",\"name\":\"Cajera Demo\",\"role\":\"CAJERO\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "S19 Admin crea usuario DESPACHO",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 201', () => pm.expect([201].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.collectionVariables.set(\"despachoEmail\", pm.response.json().email);",
+                  "pm.collectionVariables.set(\"despachoPass\", pm.response.json().temporaryPassword);",
+                  "pm.collectionVariables.set(\"despachoUserId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{clientsUrl}}/admin/users",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"despacho{{runId}}@bowlinghealth.cl\",\"name\":\"Despacho Demo\",\"role\":\"DESPACHO\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "S07 Login CAJERO",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 200', () => pm.expect([200].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.collectionVariables.set('cajeroToken', pm.response.json().accessToken);",
+                  "pm.collectionVariables.set(\"cajeroUserId\", JSON.parse(atob(pm.response.json().accessToken.split('.')[1])).sub);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{clientsUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{cajeroEmail}}\",\"password\":\"{{cajeroPass}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "S07 Login DESPACHO",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 200', () => pm.expect([200].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.collectionVariables.set('despachoToken', pm.response.json().accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{clientsUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{despachoEmail}}\",\"password\":\"{{despachoPass}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "01 Catálogo público (anónimo)",
+      "description": "Prueba de validación 1: acceso anónimo al catálogo.",
+      "item": [
+        {
+          "name": "S01 Listar productos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 200', () => pm.expect([200].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"solo disponibles y sin stock\", () => { const j = pm.response.json(); pm.expect(j.items.length).to.be.at.least(6); pm.expect(j.items.some(p => p.available === false)).to.be.false; pm.expect(j.items[0]).to.not.have.property('stock'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{inventoryUrl}}/products"
+          }
+        },
+        {
+          "name": "S01 Filtrar por categoría bowls",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 200', () => pm.expect([200].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"solo bowls\", () => { const j = pm.response.json(); pm.expect(j.items.every(p => p.category === 'bowls')).to.be.true; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{inventoryUrl}}/products?category=bowls"
+          }
+        },
+        {
+          "name": "S01 Paginación inválida (size=500)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 400', () => pm.expect([400].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{inventoryUrl}}/products?size=500"
+          }
+        },
+        {
+          "name": "S02 Detalle producto 1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 200', () => pm.expect([200].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"sin stock ni deletedAt\", () => { const j = pm.response.json(); pm.expect(j).to.not.have.property('stock'); pm.expect(j).to.not.have.property('deletedAt'); pm.expect(j.price).to.be.a('number'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{inventoryUrl}}/products/1"
+          }
+        },
+        {
+          "name": "S02 Producto con baja lógica (8) => 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 404', () => pm.expect([404].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{inventoryUrl}}/products/8"
+          }
+        },
+        {
+          "name": "S02 Producto inexistente => 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 404', () => pm.expect([404].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{inventoryUrl}}/products/99999"
+          }
+        },
+        {
+          "name": "S03 Promos vigentes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 200', () => pm.expect([200].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"solo vigentes\", () => { const j = pm.response.json(); pm.expect(j).to.be.an('array'); pm.expect(j.every(p => new Date(p.validTo) >= new Date())).to.be.true; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{inventoryUrl}}/promos"
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Cliente: registro, sesión y perfil",
+      "description": "",
+      "item": [
+        {
+          "name": "S04 Registro cliente 1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 202', () => pm.expect([202].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"mensaje gen\\u00e9rico + token de desarrollo\", () => { const j = pm.response.json(); pm.expect(j.message).to.be.a('string'); pm.expect(j.devToken, 'Activa DEV_EXPOSE_TOKENS=true en .env').to.be.a('string'); pm.collectionVariables.set('devToken1', j.devToken); });"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function genRun(){const b=String(10000000+Math.floor(Math.random()*80000000));let s=0,m=2;for(let i=b.length-1;i>=0;i--){s+=Number(b[i])*m;m=m===7?2:m+1;}const r=11-(s%11);return b+'-'+(r===11?'0':r===10?'K':String(r));}",
+                  "pm.collectionVariables.set('run1', genRun());"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{clientsUrl}}/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"cliente1_{{runId}}@correo.cl\",\"password\":\"Clave-Segura-2026!\",\"name\":\"Cliente 1 Demo\",\"run\":\"{{run1}}\",\"phone\":\"+56912345678\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "S07 Login sin verificar => 403 (prueba 5)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 403', () => pm.expect([403].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"EMAIL_NOT_VERIFIED\", () => { const j = pm.response.json(); pm.expect(j.error).to.eql('EMAIL_NOT_VERIFIED'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{clientsUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"cliente1_{{runId}}@correo.cl\",\"password\":\"Clave-Segura-2026!\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "S05 Token en la URL, sin body => rechazado (prueba 10)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 400', () => pm.expect([400].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"el token en la URL no se acepta\", () => { const j = pm.response.json(); pm.expect(j.error).to.eql('VALIDATION_ERROR'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{clientsUrl}}/auth/verify-email?token={{devToken1}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "S05 Verificar correo cliente 1 (token en el body)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 200', () => pm.expect([200].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"VERIFIED\", () => { const j = pm.response.json(); pm.expect(j.status).to.eql('VERIFIED'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{clientsUrl}}/auth/verify-email",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"cliente1_{{runId}}@correo.cl\",\"token\":\"{{devToken1}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "S06 Reenviar verificación (respuesta genérica)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 202/429', () => pm.expect([202,429].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{clientsUrl}}/auth/resend-verification",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"cliente1_{{runId}}@correo.cl\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "S07 Login cliente 1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 200', () => pm.expect([200].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"rol CLIENTE\", () => { const j = pm.response.json(); pm.expect(j.role).to.eql('CLIENTE'); pm.collectionVariables.set('clienteToken', j.accessToken); pm.collectionVariables.set('clienteRefresh', j.refreshToken); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{clientsUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"cliente1_{{runId}}@correo.cl\",\"password\":\"Clave-Segura-2026!\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "S08 Renovar token (rotación)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 200', () => pm.expect([200].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"tokens nuevos\", () => { const j = pm.response.json(); pm.expect(j.refreshToken).to.not.eql(pm.collectionVariables.get('clienteRefresh')); pm.collectionVariables.set('clienteToken', j.accessToken); pm.collectionVariables.set('clienteRefresh', j.refreshToken); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{clientsUrl}}/auth/refresh",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"refreshToken\":\"{{clienteRefresh}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "S10 Ver perfil: RUN enmascarado (prueba 9)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 200', () => pm.expect([200].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"runMasked con ***, sin campo run\", () => { const j = pm.response.json(); pm.expect(j.runMasked).to.match(/^\\d{1,2}\\.\\d{3}\\.\\*\\*\\*-[0-9K]$/); pm.expect(j).to.not.have.property('run'); pm.expect(JSON.stringify(j)).to.not.include(pm.collectionVariables.get('run1').split('-')[0]); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{clienteToken}}"
+              }
+            ],
+            "url": "{{clientsUrl}}/clients/me"
+          }
+        },
+        {
+          "name": "S11 Actualizar perfil con campo prohibido (role) => 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 400', () => pm.expect([400].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{clienteToken}}"
+              }
+            ],
+            "url": "{{clientsUrl}}/clients/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\"Otro\",\"role\":\"ADMIN\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "S11 Actualizar perfil",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 200', () => pm.expect([200].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"nombre actualizado\", () => { const j = pm.response.json(); pm.expect(j.name).to.eql('Cliente Uno Demo'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{clienteToken}}"
+              }
+            ],
+            "url": "{{clientsUrl}}/clients/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\"Cliente Uno Demo\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "S13 Agregar dirección",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 201', () => pm.expect([201].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"direcci\\u00f3n creada\", () => { const j = pm.response.json(); pm.collectionVariables.set('addressId', j.id); pm.expect(j.id).to.be.a('string'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{clienteToken}}"
+              }
+            ],
+            "url": "{{clientsUrl}}/clients/me/addresses",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"alias\":\"Casa\",\"street\":\"Av. Providencia\",\"number\":\"1234\",\"commune\":\"Providencia\",\"city\":\"Santiago\",\"notes\":\"Tocar el timbre dos veces\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "S12 Listar direcciones",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 200', () => pm.expect([200].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"incluye la direcci\\u00f3n\", () => { const j = pm.response.json(); pm.expect(j.length).to.be.at.least(1); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{clienteToken}}"
+              }
+            ],
+            "url": "{{clientsUrl}}/clients/me/addresses"
+          }
+        },
+        {
+          "name": "S04 Registro cliente 2",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 202', () => pm.expect([202].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"mensaje gen\\u00e9rico + token de desarrollo\", () => { const j = pm.response.json(); pm.expect(j.message).to.be.a('string'); pm.expect(j.devToken, 'Activa DEV_EXPOSE_TOKENS=true en .env').to.be.a('string'); pm.collectionVariables.set('devToken2', j.devToken); });"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function genRun(){const b=String(10000000+Math.floor(Math.random()*80000000));let s=0,m=2;for(let i=b.length-1;i>=0;i--){s+=Number(b[i])*m;m=m===7?2:m+1;}const r=11-(s%11);return b+'-'+(r===11?'0':r===10?'K':String(r));}",
+                  "pm.collectionVariables.set('run2', genRun());"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{clientsUrl}}/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"cliente2_{{runId}}@correo.cl\",\"password\":\"Clave-Segura-2026!\",\"name\":\"Cliente 2 Demo\",\"run\":\"{{run2}}\",\"phone\":\"+56912345678\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "S05 Verificar correo cliente 2 (token en el body)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 200', () => pm.expect([200].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"VERIFIED\", () => { const j = pm.response.json(); pm.expect(j.status).to.eql('VERIFIED'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{clientsUrl}}/auth/verify-email",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"cliente2_{{runId}}@correo.cl\",\"token\":\"{{devToken2}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "S07 Login cliente 2",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 200', () => pm.expect([200].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.collectionVariables.set('cliente2Token', pm.response.json().accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{clientsUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"cliente2_{{runId}}@correo.cl\",\"password\":\"Clave-Segura-2026!\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Pedido y pago",
+      "description": "",
+      "item": [
+        {
+          "name": "S21 Crear pedido enviando total => 400 (prueba 1)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 400', () => pm.expect([400].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"campo rechazado: total\", () => { const j = pm.response.json(); pm.expect(j.fields).to.include('total'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{clienteToken}}"
+              }
+            ],
+            "url": "{{ordersUrl}}/orders",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"addressId\":\"{{addressId}}\",\"items\":[{\"productId\":1,\"quantity\":1}],\"total\":1,\"status\":\"PAID\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "S21 Crear pedido (el servidor calcula el total)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 201', () => pm.expect([201].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"total = \\u03a3 l\\u00edneas + despacho, estado inicial PENDING_PAYMENT\", () => { const j = pm.response.json(); const sum = j.items.reduce((s,i)=>s+i.lineTotal,0); pm.expect(j.status).to.eql('PENDING_PAYMENT'); pm.expect(j.subtotal).to.eql(sum); pm.expect(j.total).to.eql(j.subtotal + j.deliveryFee); pm.expect(j.items.every(i=>i.lineTotal===i.unitPrice*i.quantity)).to.be.true; pm.expect(j).to.not.have.property('customerId'); pm.collectionVariables.set('orderId', j.id); pm.collectionVariables.set('orderTotal', j.total); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{clienteToken}}"
+              }
+            ],
+            "url": "{{ordersUrl}}/orders",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"addressId\":\"{{addressId}}\",\"items\":[{\"productId\":1,\"quantity\":2},{\"productId\":4,\"quantity\":1}],\"notes\":\"Sin cebolla\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "S21 Stock insuficiente => 422",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 422', () => pm.expect([422].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"INSUFFICIENT_STOCK\", () => { const j = pm.response.json(); pm.expect(j.error).to.eql('INSUFFICIENT_STOCK'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{clienteToken}}"
+              }
+            ],
+            "url": "{{ordersUrl}}/orders",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"addressId\":\"{{addressId}}\",\"items\":[{\"productId\":1,\"quantity\":99}]}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "S21 Producto no disponible => 422",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 422', () => pm.expect([422].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"PRODUCT_UNAVAILABLE\", () => { const j = pm.response.json(); pm.expect(j.error).to.eql('PRODUCT_UNAVAILABLE'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{clienteToken}}"
+              }
+            ],
+            "url": "{{ordersUrl}}/orders",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"addressId\":\"{{addressId}}\",\"items\":[{\"productId\":7,\"quantity\":1}]}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "S21 Dirección de otro cliente => 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 404', () => pm.expect([404].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{cliente2Token}}"
+              }
+            ],
+            "url": "{{ordersUrl}}/orders",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"addressId\":\"{{addressId}}\",\"items\":[{\"productId\":1,\"quantity\":1}]}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "S22 Listar pedidos propios",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 200', () => pm.expect([200].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"incluye el pedido\", () => { const j = pm.response.json(); pm.expect(j.items.some(o => o.orderId === pm.collectionVariables.get('orderId'))).to.be.true; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{clienteToken}}"
+              }
+            ],
+            "url": "{{ordersUrl}}/orders"
+          }
+        },
+        {
+          "name": "S22 customerId en la query => 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 400', () => pm.expect([400].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{clienteToken}}"
+              }
+            ],
+            "url": "{{ordersUrl}}/orders?customerId=otro"
+          }
+        },
+        {
+          "name": "S23 Detalle de pedido propio",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 200', () => pm.expect([200].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"detalle completo\", () => { const j = pm.response.json(); pm.expect(j.items.length).to.eql(2); pm.expect(j.shipping.street).to.be.a('string'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{clienteToken}}"
+              }
+            ],
+            "url": "{{ordersUrl}}/orders/{{orderId}}"
+          }
+        },
+        {
+          "name": "S23 Pedido AJENO => 404 (prueba 2)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 404', () => pm.expect([404].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"sin datos del pedido\", () => { const j = pm.response.json(); pm.expect(j).to.not.have.property('total'); pm.expect(j.error).to.eql('NOT_FOUND'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{cliente2Token}}"
+              }
+            ],
+            "url": "{{ordersUrl}}/orders/{{orderId}}"
+          }
+        },
+        {
+          "name": "S24 Anular pedido ajeno => 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 404', () => pm.expect([404].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{cliente2Token}}"
+              }
+            ],
+            "url": "{{ordersUrl}}/orders/{{orderId}}/cancellation",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"reason\":\"quiero anularlo\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "S25 Pago con monto enviado por el navegador => 400 (prueba 13)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 400', () => pm.expect([400].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"campo rechazado: amount\", () => { const j = pm.response.json(); pm.expect(j.fields).to.include('amount'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{clienteToken}}"
+              }
+            ],
+            "url": "{{paymentsUrl}}/payments",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"orderId\":\"{{orderId}}\",\"amount\":1,\"status\":\"APPROVED\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "S25 Pago de pedido ajeno => 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 404', () => pm.expect([404].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{cliente2Token}}"
+              }
+            ],
+            "url": "{{paymentsUrl}}/payments",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"orderId\":\"{{orderId}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "S25 Iniciar pago (monto desde el pedido)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 201', () => pm.expect([201].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"PENDING con checkoutUrl\", () => { const j = pm.response.json(); pm.expect(j.status).to.eql('PENDING'); pm.expect(j.checkoutUrl).to.be.a('string'); pm.collectionVariables.set('paymentId', j.paymentId); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{clienteToken}}"
+              }
+            ],
+            "url": "{{paymentsUrl}}/payments",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"orderId\":\"{{orderId}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "S25b Estado del pago (PENDING)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 200', () => pm.expect([200].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"PENDING\", () => { const j = pm.response.json(); pm.expect(j.status).to.eql('PENDING'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{clienteToken}}"
+              }
+            ],
+            "url": "{{paymentsUrl}}/payments/{{orderId}}"
+          }
+        },
+        {
+          "name": "S26 Webhook con firma inválida => 401 (prueba 6)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 401', () => pm.expect([401].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"INVALID_SIGNATURE\", () => { const j = pm.response.json(); pm.expect(j.error).to.eql('INVALID_SIGNATURE'); });"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ts = Math.floor(Date.now()/1000).toString();",
+                  "const body = JSON.stringify({eventId: 'evt-' + pm.collectionVariables.get('runId') + '-' + Date.now(), paymentId: pm.collectionVariables.get('paymentId'), status: 'APPROVED', amount: Number(pm.collectionVariables.get('orderTotal')), currency: 'CLP'});",
+                  "const sig = 'sha256=' + CryptoJS.HmacSHA256(ts + '.' + body, pm.environment.get('webhookSecret')).toString();",
+                  "pm.collectionVariables.set('webhookBody', body);",
+                  "pm.collectionVariables.set('webhookTs', ts);",
+                  "pm.collectionVariables.set('webhookSig', sig);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Timestamp",
+                "value": "{{webhookTs}}"
+              },
+              {
+                "key": "X-Signature",
+                "value": "sha256=0000000000000000000000000000000000000000000000000000000000000000"
+              }
+            ],
+            "url": "{{paymentsUrl}}/webhooks/payments",
+            "body": {
+              "mode": "raw",
+              "raw": "{{webhookBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "S26 Webhook APPROVED con firma válida",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 200', () => pm.expect([200].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"recibido\", () => { const j = pm.response.json(); pm.expect(j.received).to.be.true; pm.expect(j.duplicate).to.be.undefined; });"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ts = Math.floor(Date.now()/1000).toString();",
+                  "const body = JSON.stringify({eventId: 'evt-' + pm.collectionVariables.get('runId') + '-' + Date.now(), paymentId: pm.collectionVariables.get('paymentId'), status: 'APPROVED', amount: Number(pm.collectionVariables.get('orderTotal')), currency: 'CLP'});",
+                  "const sig = 'sha256=' + CryptoJS.HmacSHA256(ts + '.' + body, pm.environment.get('webhookSecret')).toString();",
+                  "pm.collectionVariables.set('webhookBody', body);",
+                  "pm.collectionVariables.set('webhookTs', ts);",
+                  "pm.collectionVariables.set('webhookSig', sig);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Timestamp",
+                "value": "{{webhookTs}}"
+              },
+              {
+                "key": "X-Signature",
+                "value": "{{webhookSig}}"
+              }
+            ],
+            "url": "{{paymentsUrl}}/webhooks/payments",
+            "body": {
+              "mode": "raw",
+              "raw": "{{webhookBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "S26 Mismo evento repetido => no se reprocesa (prueba 7)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 200', () => pm.expect([200].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"duplicado\", () => { const j = pm.response.json(); pm.expect(j.duplicate).to.be.true; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Timestamp",
+                "value": "{{webhookTs}}"
+              },
+              {
+                "key": "X-Signature",
+                "value": "{{webhookSig}}"
+              }
+            ],
+            "url": "{{paymentsUrl}}/webhooks/payments",
+            "body": {
+              "mode": "raw",
+              "raw": "{{webhookBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "S25b Estado del pago (APPROVED)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 200', () => pm.expect([200].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"APPROVED\", () => { const j = pm.response.json(); pm.expect(j.status).to.eql('APPROVED'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{clienteToken}}"
+              }
+            ],
+            "url": "{{paymentsUrl}}/payments/{{orderId}}"
+          }
+        },
+        {
+          "name": "S23 El pedido quedó PAID (decidido por el backend)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 200', () => pm.expect([200].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"PAID\", () => { const j = pm.response.json(); pm.expect(j.status).to.eql('PAID'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{clienteToken}}"
+              }
+            ],
+            "url": "{{ordersUrl}}/orders/{{orderId}}"
+          }
+        },
+        {
+          "name": "S25 Pagar un pedido ya pagado => 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 409', () => pm.expect([409].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{clienteToken}}"
+              }
+            ],
+            "url": "{{paymentsUrl}}/payments",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"orderId\":\"{{orderId}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "S21 Segundo pedido (para prueba de monto alterado)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 201', () => pm.expect([201].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.collectionVariables.set(\"order2Id\", pm.response.json().id);",
+                  "pm.collectionVariables.set(\"order2Total\", pm.response.json().total);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{clienteToken}}"
+              }
+            ],
+            "url": "{{ordersUrl}}/orders",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"addressId\":\"{{addressId}}\",\"items\":[{\"productId\":3,\"quantity\":1}]}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "S25 Iniciar pago del segundo pedido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 201', () => pm.expect([201].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.collectionVariables.set(\"payment2Id\", pm.response.json().paymentId);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{clienteToken}}"
+              }
+            ],
+            "url": "{{paymentsUrl}}/payments",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"orderId\":\"{{order2Id}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "S26 Webhook con monto distinto (firmado) => AMOUNT_MISMATCH (prueba 8)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 200', () => pm.expect([200].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ts = Math.floor(Date.now()/1000).toString();",
+                  "const body = JSON.stringify({eventId: 'evt-' + pm.collectionVariables.get('runId') + '-' + Date.now(), paymentId: pm.collectionVariables.get('payment2Id'), status: 'APPROVED', amount: 1, currency: 'CLP'});",
+                  "const sig = 'sha256=' + CryptoJS.HmacSHA256(ts + '.' + body, pm.environment.get('webhookSecret')).toString();",
+                  "pm.collectionVariables.set('webhookBody', body);",
+                  "pm.collectionVariables.set('webhookTs', ts);",
+                  "pm.collectionVariables.set('webhookSig', sig);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Timestamp",
+                "value": "{{webhookTs}}"
+              },
+              {
+                "key": "X-Signature",
+                "value": "{{webhookSig}}"
+              }
+            ],
+            "url": "{{paymentsUrl}}/webhooks/payments",
+            "body": {
+              "mode": "raw",
+              "raw": "{{webhookBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "S25b El pago quedó AMOUNT_MISMATCH",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 200', () => pm.expect([200].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"no se confirm\\u00f3\", () => { const j = pm.response.json(); pm.expect(j.status).to.eql('AMOUNT_MISMATCH'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{clienteToken}}"
+              }
+            ],
+            "url": "{{paymentsUrl}}/payments/{{order2Id}}"
+          }
+        },
+        {
+          "name": "S23 El pedido sigue PENDING_PAYMENT",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 200', () => pm.expect([200].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"sin pagar\", () => { const j = pm.response.json(); pm.expect(j.status).to.eql('PENDING_PAYMENT'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{clienteToken}}"
+              }
+            ],
+            "url": "{{ordersUrl}}/orders/{{order2Id}}"
+          }
+        },
+        {
+          "name": "S24 Anular el segundo pedido (se conserva el registro)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 200', () => pm.expect([200].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"CANCELLED\", () => { const j = pm.response.json(); pm.expect(j.status).to.eql('CANCELLED'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{clienteToken}}"
+              }
+            ],
+            "url": "{{ordersUrl}}/orders/{{order2Id}}/cancellation",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"reason\":\"Prueba de anulación\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "S24 Anular de nuevo => 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 409', () => pm.expect([409].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{clienteToken}}"
+              }
+            ],
+            "url": "{{ordersUrl}}/orders/{{order2Id}}/cancellation",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"reason\":\"Prueba de anulación\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "S23 El pedido anulado sigue existiendo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 200', () => pm.expect([200].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"CANCELLED con motivo\", () => { const j = pm.response.json(); pm.expect(j.status).to.eql('CANCELLED'); pm.expect(j.cancelReason).to.be.a('string'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{clienteToken}}"
+              }
+            ],
+            "url": "{{ordersUrl}}/orders/{{order2Id}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Caja virtual",
+      "description": "",
+      "item": [
+        {
+          "name": "S27 Cliente en la caja => 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 403', () => pm.expect([403].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{clienteToken}}"
+              }
+            ],
+            "url": "{{ordersUrl}}/cashier/orders"
+          }
+        },
+        {
+          "name": "S27 Pedidos pagados pendientes de venta",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 200', () => pm.expect([200].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"incluye el pedido pagado\", () => { const j = pm.response.json(); pm.expect(j.items.some(o => o.orderId === pm.collectionVariables.get('orderId'))).to.be.true; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{cajeroToken}}"
+              }
+            ],
+            "url": "{{ordersUrl}}/cashier/orders"
+          }
+        },
+        {
+          "name": "S28 Vender un pedido anulado/no pagado => 422",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 422', () => pm.expect([422].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"ORDER_NOT_PAID\", () => { const j = pm.response.json(); pm.expect(j.error).to.eql('ORDER_NOT_PAID'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{cajeroToken}}"
+              }
+            ],
+            "url": "{{ordersUrl}}/sales",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"orderId\":\"{{order2Id}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "S28 Venta con monto enviado => 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 400', () => pm.expect([400].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{cajeroToken}}"
+              }
+            ],
+            "url": "{{ordersUrl}}/sales",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"orderId\":\"{{orderId}}\",\"total\":1}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "S28 Realizar venta y emitir boleta",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 201', () => pm.expect([201].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"boleta con el total del pedido\", () => { const j = pm.response.json(); pm.expect(j.total).to.eql(Number(pm.collectionVariables.get('orderTotal'))); pm.expect(j.receiptNumber).to.match(/^B-\\d{6}$/); pm.collectionVariables.set('saleId', j.saleId); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{cajeroToken}}"
+              }
+            ],
+            "url": "{{ordersUrl}}/sales",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"orderId\":\"{{orderId}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "S28 Venta duplicada => 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 409', () => pm.expect([409].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"ALREADY_SOLD\", () => { const j = pm.response.json(); pm.expect(j.error).to.eql('ALREADY_SOLD'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{cajeroToken}}"
+              }
+            ],
+            "url": "{{ordersUrl}}/sales",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"orderId\":\"{{orderId}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "S29 Ver boleta (cajero): RUN enmascarado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 200', () => pm.expect([200].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"RUN enmascarado\", () => { const j = pm.response.json(); pm.expect(j.customer.runMasked).to.include('***'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{cajeroToken}}"
+              }
+            ],
+            "url": "{{ordersUrl}}/sales/{{saleId}}/receipt"
+          }
+        },
+        {
+          "name": "S29 Ver boleta (cliente dueño)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 200', () => pm.expect([200].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{clienteToken}}"
+              }
+            ],
+            "url": "{{ordersUrl}}/sales/{{saleId}}/receipt"
+          }
+        },
+        {
+          "name": "S29 Boleta de otro cliente => 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 404', () => pm.expect([404].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{cliente2Token}}"
+              }
+            ],
+            "url": "{{ordersUrl}}/sales/{{saleId}}/receipt"
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 Despacho",
+      "description": "",
+      "item": [
+        {
+          "name": "S30 Cliente en despacho => 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 403', () => pm.expect([403].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{clienteToken}}"
+              }
+            ],
+            "url": "{{ordersUrl}}/dispatch/orders"
+          }
+        },
+        {
+          "name": "S30 Cola de despacho (orden de llegada)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 200', () => pm.expect([200].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"incluye el pedido vendido (SOLD)\", () => { const j = pm.response.json(); const o = j.find(x => x.orderId === pm.collectionVariables.get('orderId')); pm.expect(o.status).to.eql('SOLD'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{despachoToken}}"
+              }
+            ],
+            "url": "{{ordersUrl}}/dispatch/orders"
+          }
+        },
+        {
+          "name": "S31 Vista imprimible (sin montos ni RUN)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 200', () => pm.expect([200].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"solo lo necesario\", () => { const j = pm.response.json(); pm.expect(j).to.not.have.property('total'); pm.expect(JSON.stringify(j)).to.not.include('run'); pm.expect(j.items.length).to.eql(2); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{despachoToken}}"
+              }
+            ],
+            "url": "{{ordersUrl}}/dispatch/orders/{{orderId}}/print"
+          }
+        },
+        {
+          "name": "S32 Salto SOLD -> READY => 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 409', () => pm.expect([409].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"INVALID_STATE\", () => { const j = pm.response.json(); pm.expect(j.error).to.eql('INVALID_STATE'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{despachoToken}}"
+              }
+            ],
+            "url": "{{ordersUrl}}/dispatch/orders/{{orderId}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"status\":\"READY\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "S32 Estado => IN_PREPARATION",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 200', () => pm.expect([200].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"estado IN_PREPARATION\", () => { const j = pm.response.json(); pm.expect(j.status).to.eql('IN_PREPARATION'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{despachoToken}}"
+              }
+            ],
+            "url": "{{ordersUrl}}/dispatch/orders/{{orderId}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"status\": \"IN_PREPARATION\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "S32 Estado => READY",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 200', () => pm.expect([200].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"estado READY\", () => { const j = pm.response.json(); pm.expect(j.status).to.eql('READY'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{despachoToken}}"
+              }
+            ],
+            "url": "{{ordersUrl}}/dispatch/orders/{{orderId}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"status\": \"READY\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "S32 Estado => OUT_FOR_DELIVERY",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 200', () => pm.expect([200].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"estado OUT_FOR_DELIVERY\", () => { const j = pm.response.json(); pm.expect(j.status).to.eql('OUT_FOR_DELIVERY'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{despachoToken}}"
+              }
+            ],
+            "url": "{{ordersUrl}}/dispatch/orders/{{orderId}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"status\": \"OUT_FOR_DELIVERY\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "S32 Estado => DELIVERED",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 200', () => pm.expect([200].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"estado DELIVERED\", () => { const j = pm.response.json(); pm.expect(j.status).to.eql('DELIVERED'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{despachoToken}}"
+              }
+            ],
+            "url": "{{ordersUrl}}/dispatch/orders/{{orderId}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"status\": \"DELIVERED\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "S32 Retroceso => 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 409', () => pm.expect([409].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{despachoToken}}"
+              }
+            ],
+            "url": "{{ordersUrl}}/dispatch/orders/{{orderId}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"status\":\"READY\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "S24 Anular un pedido entregado => 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 409', () => pm.expect([409].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{clienteToken}}"
+              }
+            ],
+            "url": "{{ordersUrl}}/orders/{{orderId}}/cancellation",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"reason\":\"ya no lo quiero\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 Administración",
+      "description": "",
+      "item": [
+        {
+          "name": "S35 Cliente crea producto => 403 (prueba 3)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 403', () => pm.expect([403].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"FORBIDDEN\", () => { const j = pm.response.json(); pm.expect(j.error).to.eql('FORBIDDEN'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{clienteToken}}"
+              }
+            ],
+            "url": "{{inventoryUrl}}/admin/products",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\"Bowl Hack\",\"description\":\"x\",\"price\":1,\"stock\":1,\"category\":\"bowls\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "S35 Admin crea producto",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 201', () => pm.expect([201].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"creado\", () => { const j = pm.response.json(); pm.collectionVariables.set('productId', j.id); pm.expect(j.available).to.be.true; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{inventoryUrl}}/admin/products",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\"Bowl Teriyaki\",\"description\":\"Arroz, pollo teriyaki y brócoli.\",\"price\":6590,\"stock\":15,\"category\":\"bowls\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "S35 Producto con campo prohibido (id) => 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 400', () => pm.expect([400].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{inventoryUrl}}/admin/products",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id\":999,\"name\":\"X\",\"description\":\"x\",\"price\":1000,\"stock\":1,\"category\":\"bowls\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "S36 Editar producto",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 200', () => pm.expect([200].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"precio actualizado\", () => { const j = pm.response.json(); pm.expect(j.price).to.eql(6790); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{inventoryUrl}}/admin/products/{{productId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"price\":6790}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "S37 Cambiar disponibilidad",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 200', () => pm.expect([200].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"no disponible\", () => { const j = pm.response.json(); pm.expect(j.available).to.be.false; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{inventoryUrl}}/admin/products/{{productId}}/availability",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"available\":false}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "S34 Listar productos (admin ve el stock)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 200', () => pm.expect([200].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"incluye stock\", () => { const j = pm.response.json(); pm.expect(j.items[0]).to.have.property('stock'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{inventoryUrl}}/admin/products"
+          }
+        },
+        {
+          "name": "S38 Baja lógica de producto",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 204', () => pm.expect([204].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{inventoryUrl}}/admin/products/{{productId}}"
+          }
+        },
+        {
+          "name": "S02 El producto dado de baja ya no se ve => 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 404', () => pm.expect([404].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{inventoryUrl}}/products/{{productId}}"
+          }
+        },
+        {
+          "name": "S34 Con baja lógica sigue en BD (includeDeleted)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 200', () => pm.expect([200].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"tiene deletedAt\", () => { const j = pm.response.json(); pm.expect(j.items.some(p => p.id === Number(pm.collectionVariables.get('productId')) && p.deletedAt)).to.be.true; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{inventoryUrl}}/admin/products?includeDeleted=true"
+          }
+        },
+        {
+          "name": "S15 Buscar clientes por correo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 200', () => pm.expect([200].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"RUN enmascarado\", () => { const j = pm.response.json(); pm.expect(j.items.length).to.eql(1); pm.expect(j.items[0].runMasked).to.include('***'); pm.collectionVariables.set('cliente1Id', j.items[0].id); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{clientsUrl}}/admin/clients?q=cliente1_{{runId}}"
+          }
+        },
+        {
+          "name": "S15 Buscar clientes por RUN (índice ciego)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 200', () => pm.expect([200].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"lo encuentra\", () => { const j = pm.response.json(); pm.expect(j.items.length).to.eql(1); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{clientsUrl}}/admin/clients?q={{run1}}"
+          }
+        },
+        {
+          "name": "S15 Cliente no puede usar la administración => 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 403', () => pm.expect([403].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{clienteToken}}"
+              }
+            ],
+            "url": "{{clientsUrl}}/admin/clients"
+          }
+        },
+        {
+          "name": "S16 Registrar cliente presencial",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 201', () => pm.expect([201].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"pendiente, sin contrase\\u00f1a\", () => { const j = pm.response.json(); pm.expect(j.status).to.eql('PENDING_VERIFICATION'); pm.expect(j.runMasked).to.include('***'); });"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function genRun(){const b=String(10000000+Math.floor(Math.random()*80000000));let s=0,m=2;for(let i=b.length-1;i>=0;i--){s+=Number(b[i])*m;m=m===7?2:m+1;}const r=11-(s%11);return b+'-'+(r===11?'0':r===10?'K':String(r));}",
+                  "pm.collectionVariables.set('run3', genRun());"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{clientsUrl}}/admin/clients",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"presencial{{runId}}@correo.cl\",\"name\":\"Cliente Presencial\",\"run\":\"{{run3}}\",\"phone\":\"+56988887777\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "S17 Editar cliente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 200', () => pm.expect([200].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"tel\\u00e9fono actualizado\", () => { const j = pm.response.json(); pm.expect(j.phone).to.eql('+56911112222'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{clientsUrl}}/admin/clients/{{cliente1Id}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"phone\":\"+56911112222\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "S18 Listar usuarios internos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 200', () => pm.expect([200].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"sin clientes ni hashes\", () => { const j = pm.response.json(); pm.expect(j.items.every(u => u.role !== 'CLIENTE')).to.be.true; pm.expect(JSON.stringify(j)).to.not.include('hash'); const a = j.items.find(u => u.role==='ADMIN'); pm.collectionVariables.set('adminUserId', a.id); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{clientsUrl}}/admin/users"
+          }
+        },
+        {
+          "name": "S20 Deshabilitar al ÚLTIMO admin => 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 409', () => pm.expect([409].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"LAST_ADMIN\", () => { const j = pm.response.json(); pm.expect(j.error).to.eql('LAST_ADMIN'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{clientsUrl}}/admin/users/{{adminUserId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"status\":\"DISABLED\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "S20 Deshabilitar usuario DESPACHO",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 200', () => pm.expect([200].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"DISABLED\", () => { const j = pm.response.json(); pm.expect(j.status).to.eql('DISABLED'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{clientsUrl}}/admin/users/{{despachoUserId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"status\":\"DISABLED\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "S07 Usuario deshabilitado no puede iniciar sesión",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 403', () => pm.expect([403].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"ACCOUNT_DISABLED\", () => { const j = pm.response.json(); pm.expect(j.error).to.eql('ACCOUNT_DISABLED'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{clientsUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{despachoEmail}}\",\"password\":\"{{despachoPass}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 Reportes y GraphQL",
+      "description": "",
+      "item": [
+        {
+          "name": "S33 Reporte de ventas (ADMIN)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 200', () => pm.expect([200].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"incluye la venta\", () => { const j = pm.response.json(); pm.expect(j.totalSales).to.be.at.least(1); pm.expect(j.byDay).to.be.an('array'); pm.expect(JSON.stringify(j)).to.not.include('customer'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{graphqlUrl}}/reports/sales?desde=2026-01-01T00:00:00Z&hasta=2026-12-31T23:59:59Z"
+          }
+        },
+        {
+          "name": "S33 Cliente pide el reporte => 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 403', () => pm.expect([403].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{clienteToken}}"
+              }
+            ],
+            "url": "{{graphqlUrl}}/reports/sales?desde=2026-01-01T00:00:00Z&hasta=2026-12-31T23:59:59Z"
+          }
+        },
+        {
+          "name": "S33 Rango mayor a 366 días => 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 400', () => pm.expect([400].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{graphqlUrl}}/reports/sales?desde=2020-01-01T00:00:00Z&hasta=2026-12-31T23:59:59Z"
+          }
+        },
+        {
+          "name": "S39 orderDetail: Orders + Inventory + Payments",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 200', () => pm.expect([200].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"combina tres subsistemas\", () => { const j = pm.response.json(); const d = j.data.orderDetail; pm.expect(j.errors).to.be.undefined; pm.expect(d.items[0].product.currentPrice).to.be.a('number'); pm.expect(d.payment.status).to.eql('APPROVED'); pm.expect(d.status).to.eql('DELIVERED'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{clienteToken}}"
+              }
+            ],
+            "url": "{{graphqlUrl}}/graphql",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"query\": \"query($id: ID!){ orderDetail(id:$id){ id status total shipping{ street commune } items{ name quantity unitPrice product{ currentPrice available } } payment{ status } } }\", \"variables\": {\"id\": \"{{orderId}}\"}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "S39 Pedido ajeno => NOT_FOUND",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 200', () => pm.expect([200].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"sin datos\", () => { const j = pm.response.json(); pm.expect(j.data).to.be.null; pm.expect(j.errors[0].extensions.code).to.eql('NOT_FOUND'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{cliente2Token}}"
+              }
+            ],
+            "url": "{{graphqlUrl}}/graphql",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"query\": \"query($id: ID!){ orderDetail(id:$id){ id status total shipping{ street commune } items{ name quantity unitPrice product{ currentPrice available } } payment{ status } } }\", \"variables\": {\"id\": \"{{orderId}}\"}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "S39 Sin token => UNAUTHENTICATED",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 200', () => pm.expect([200].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"sin sesi\\u00f3n\", () => { const j = pm.response.json(); pm.expect(j.errors[0].extensions.code).to.eql('UNAUTHENTICATED'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{graphqlUrl}}/graphql",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"query\": \"query($id: ID!){ orderDetail(id:$id){ id status total shipping{ street commune } items{ name quantity unitPrice product{ currentPrice available } } payment{ status } } }\", \"variables\": {\"id\": \"{{orderId}}\"}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "S39 Pedir un campo que no existe (customerId, run) => error de validación",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 200/400', () => pm.expect([200,400].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"el campo no existe en el schema\", () => { const j = pm.response.json(); pm.expect(j.errors).to.be.an('array'); pm.expect(j.data).to.not.have.property('orderDetail'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{graphqlUrl}}/graphql",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"query\": \"query($id: ID!){ orderDetail(id:$id){ customerId run } }\", \"variables\": {\"id\": \"{{orderId}}\"}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "S39 Consulta demasiado costosa => bloqueada",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 200/400', () => pm.expect([200,400].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"QUERY_TOO_COSTLY\", () => { const j = pm.response.json(); pm.expect(JSON.stringify(j.errors)).to.include('QUERY_TOO_COSTLY'); });"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const q = '{' + Array.from({length: 70}, (_, i) => 'a' + i + ': orderDetail(id: \"o-20260101-000001\") { id }').join(' ') + '}';",
+                  "pm.collectionVariables.set('gqlHeavy', JSON.stringify({query: q}));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{graphqlUrl}}/graphql",
+            "body": {
+              "mode": "raw",
+              "raw": "{{gqlHeavy}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "S39 salesReport solo ADMIN: el cliente => FORBIDDEN",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 200', () => pm.expect([200].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"FORBIDDEN\", () => { const j = pm.response.json(); pm.expect(j.errors[0].extensions.code).to.eql('FORBIDDEN'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{clienteToken}}"
+              }
+            ],
+            "url": "{{graphqlUrl}}/graphql",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"query\": \"{ salesReport(desde:\\\"2026-01-01T00:00:00Z\\\", hasta:\\\"2026-12-31T23:59:59Z\\\"){ totalSales } }\", \"variables\": {}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "S39 salesReport (ADMIN)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 200', () => pm.expect([200].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"agregado\", () => { const j = pm.response.json(); pm.expect(j.data.salesReport.totalSales).to.be.at.least(1); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{graphqlUrl}}/graphql",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"query\": \"{ salesReport(desde:\\\"2026-01-01T00:00:00Z\\\", hasta:\\\"2026-12-31T23:59:59Z\\\"){ totalSales totalAmount byDay{ date sales amount } } }\", \"variables\": {}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 Seguridad adicional",
+      "description": "",
+      "item": [
+        {
+          "name": "Sin token => 401 (prueba 4)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 401', () => pm.expect([401].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"UNAUTHORIZED\", () => { const j = pm.response.json(); pm.expect(j.error).to.eql('UNAUTHORIZED'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{ordersUrl}}/orders"
+          }
+        },
+        {
+          "name": "Token inválido => 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 401', () => pm.expect([401].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('tokenFalso', 'eyJhbGciOiJub25lIn0.eyJzdWIiOiJ4Iiwicm9sZSI6IkFETUlOIn0.');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenFalso}}"
+              }
+            ],
+            "url": "{{ordersUrl}}/orders"
+          }
+        },
+        {
+          "name": "Acceso directo a /internal de Orders sin identidad de servicio => 401 (prueba 11)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 401', () => pm.expect([401].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{ordersUrl}}/internal/orders/{{orderId}}"
+          }
+        },
+        {
+          "name": "/internal de Orders con JWT de ADMIN => 401 (el JWT de usuario no sirve)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 401', () => pm.expect([401].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{ordersUrl}}/internal/orders/{{orderId}}"
+          }
+        },
+        {
+          "name": "/internal de Inventory sin identidad de servicio => 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 401', () => pm.expect([401].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{inventoryUrl}}/internal/stock/reserve",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"orderId\":\"o-x\",\"items\":[{\"productId\":1,\"quantity\":1}]}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "/internal de Clients sin identidad de servicio => 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 401', () => pm.expect([401].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{clientsUrl}}/internal/clients/summaries?ids=x"
+          }
+        },
+        {
+          "name": "Login con contraseña incorrecta => 401 genérico",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 401', () => pm.expect([401].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"no revela si el correo existe\", () => { const j = pm.response.json(); pm.expect(j.error).to.eql('INVALID_CREDENTIALS'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{clientsUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"cliente1_{{runId}}@correo.cl\",\"password\":\"incorrecta-123456\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Login de un correo inexistente => misma respuesta 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 401', () => pm.expect([401].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"misma respuesta\", () => { const j = pm.response.json(); pm.expect(j.error).to.eql('INVALID_CREDENTIALS'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{clientsUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"nadie{{runId}}@correo.cl\",\"password\":\"incorrecta-123456\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "S04 Registro con role/status => 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 400', () => pm.expect([400].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"campos no permitidos\", () => { const j = pm.response.json(); pm.expect(j.fields).to.include.members(['role','status']); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{clientsUrl}}/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"x{{runId}}@correo.cl\",\"password\":\"Clave-Segura-2026!\",\"name\":\"X Y\",\"run\":\"11111111-1\",\"phone\":\"+56911112222\",\"role\":\"ADMIN\",\"status\":\"ACTIVE\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "S04 Contraseña corta => 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 400', () => pm.expect([400].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{clientsUrl}}/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"y{{runId}}@correo.cl\",\"password\":\"corta\",\"name\":\"X Y\",\"run\":\"11111111-1\",\"phone\":\"+56911112222\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "S04 RUN inválido => 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 400', () => pm.expect([400].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);",
+                  "pm.test(\"INVALID_RUN\", () => { const j = pm.response.json(); pm.expect(j.error).to.eql('INVALID_RUN'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{clientsUrl}}/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"z{{runId}}@correo.cl\",\"password\":\"Clave-Segura-2026!\",\"name\":\"X Y\",\"run\":\"12345678-K\",\"phone\":\"+56911112222\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "S09 Cerrar sesión (revoca el refresh)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 204', () => pm.expect([204].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{clienteToken}}"
+              }
+            ],
+            "url": "{{clientsUrl}}/auth/logout",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"refreshToken\":\"{{clienteRefresh}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "S08 El refresh revocado ya no sirve => 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código HTTP esperado: 401', () => pm.expect([401].includes(pm.response.code), 'Código recibido: ' + pm.response.code).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{clientsUrl}}/auth/refresh",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"refreshToken\":\"{{clienteRefresh}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

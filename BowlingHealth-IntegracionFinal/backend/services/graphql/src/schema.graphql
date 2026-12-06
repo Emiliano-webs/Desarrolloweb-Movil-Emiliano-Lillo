@@ -1,0 +1,88 @@
+# Servicio GraphQL (puerto 3005): solo lectura. No existe ningún campo "run" ni credenciales.
+scalar DateTime
+
+enum OrderStatus {
+  PENDING_PAYMENT
+  PAID
+  SOLD
+  IN_PREPARATION
+  READY
+  OUT_FOR_DELIVERY
+  DELIVERED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  AMOUNT_MISMATCH
+  REFUNDED
+}
+
+type Query {
+  "Detalle de pedido: Orders + Inventory + Payments (pantalla P07). CLIENTE: solo los suyos. ADMIN: cualquiera."
+  orderDetail(id: ID!): OrderDetail!
+  "Ventas por período (pantalla P12). Solo ADMIN."
+  salesReport(desde: DateTime!, hasta: DateTime!): SalesReport!
+}
+
+type OrderDetail {
+  id: ID!
+  status: OrderStatus!
+  createdAt: DateTime!
+  subtotal: Int!
+  deliveryFee: Int!
+  total: Int!
+  currency: String!
+  shipping: ShippingInfo!
+  items: [OrderLine!]!
+  "Datos de Payments. null = el pedido aún no tiene pago. Si Payments no responde, también viene null pero errors[] incluye SERVICE_UNAVAILABLE con path orderDetail.payment"
+  payment: PaymentInfo
+}
+
+type ShippingInfo {
+  street: String!
+  number: String!
+  commune: String!
+  city: String!
+  notes: String
+}
+
+type OrderLine {
+  productId: ID!
+  "Copia guardada en el pedido (Orders)"
+  name: String!
+  quantity: Int!
+  unitPrice: Int!
+  lineTotal: Int!
+  "Datos vigentes del producto (Inventory). Si Inventory no responde viene null y errors[] incluye SERVICE_UNAVAILABLE con el path del campo"
+  product: ProductLive
+}
+
+type ProductLive {
+  id: ID!
+  currentPrice: Int!
+  available: Boolean!
+  category: String
+  imageUrl: String
+}
+
+type PaymentInfo {
+  status: PaymentStatus!
+  updatedAt: DateTime!
+}
+
+type SalesReport {
+  desde: DateTime!
+  hasta: DateTime!
+  totalSales: Int!
+  totalAmount: Int!
+  byDay: [DaySales!]!
+}
+
+type DaySales {
+  date: String!
+  sales: Int!
+  amount: Int!
+}

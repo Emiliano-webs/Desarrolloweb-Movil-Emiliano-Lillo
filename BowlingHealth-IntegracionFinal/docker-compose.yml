@@ -1,0 +1,287 @@
+# Bowling Health - Integración (Unidad 3)
+#
+#   Navegador ──► frontend (nginx :5500)
+#   Navegador ──► api-gateway (:8080) ──► auth-service ──► vault (secret manager)
+#                       └─(si fue aprobado)──► clients | inventory | orders | payments | graphql ──► PostgreSQL (uno por servicio)
+#
+# Solo el frontend y el gateway publican puertos. Los backends, las bases de datos y Vault viven en la red
+# "internal" (internal: true), que no es alcanzable desde el equipo anfitrión.
+name: bowling-health
+
+networks:
+  edge: {}
+  internal:
+    internal: true
+
+volumes:
+  clients-data:
+  inventory-data:
+  orders-data:
+  payments-data:
+  vault-tokens:
+
+x-pg: &pg
+  image: postgres:16
+  restart: unless-stopped
+  networks: [internal]
+  # Cada sentencia SQL queda en el log del contenedor (el backend le agrega /* cid=... */ para enlazarla)
+  command: ["postgres", "-c", "log_statement=all", "-c", "log_line_prefix=%m [%p] app=%a ", "-c", "log_connections=off"]
+  healthcheck:
+    test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+    interval: 5s
+    retries: 12
+
+x-backend: &backend
+  build: ./backend
+  image: bowling-backend:integracion
+  restart: unless-stopped
+  networks: [internal]
+
+# Configuración NO secreta compartida por los backends. Los secretos NO están aquí: se leen desde Vault al arrancar.
+x-backend-env: &backend-env
+  NODE_ENV: development
+  VAULT_ADDR: http://vault:8200
+  TRUST_PROXY_HOPS: "1"
+  DEV_EXPOSE_TOKENS: ${DEV_EXPOSE_TOKENS:-true}
+  RATE_LIMIT_DISABLED: ${RATE_LIMIT_DISABLED:-false}
+  DELIVERY_FEE: ${DELIVERY_FEE:-1500}
+  ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@bowlinghealth.cl}
+  CLIENTS_PORT: "3001"
+  INVENTORY_PORT: "3002"
+  ORDERS_PORT: "3003"
+  PAYMENTS_PORT: "3004"
+  GRAPHQL_PORT: "3005"
+  CLIENTS_URL: http://clients:3001
+  INVENTORY_URL: http://inventory:3002
+  ORDERS_URL: http://orders:3003
+  PAYMENTS_URL: http://payments:3004
+
+services:
+  # ============================ 1) FRONTEND ============================
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    networks: [edge]
+    ports: ["${FRONTEND_PORT:-5500}:80"]
+
+  # ============================ 2) API GATEWAY ============================
+  api-gateway:
+    build: ./api-gateway
+    restart: unless-stopped
+    networks: [edge, internal]
+    ports: ["${GATEWAY_PORT:-8080}:8080"]
+    environment:
+      PORT: "8080"
+      AUTH_URL: http://auth-service:4000
+      UPSTREAM_CLIENTS: http://clients:3001
+      UPSTREAM_INVENTORY: http://inventory:3002
+      UPSTREAM_ORDERS: http://orders:3003
+      UPSTREAM_PAYMENTS: http://payments:3004
+      UPSTREAM_GRAPHQL: http://graphql:3005
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5500,http://127.0.0.1:5500}
+    depends_on:
+      auth-service: { condition: service_healthy }
+      clients: { condition: service_healthy }
+      inventory: { condition: service_healthy }
+      orders: { condition: service_healthy }
+      payments: { condition: service_healthy }
+      graphql: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      retries: 12
+
+  # ============================ 3) AUTH SERVICE ============================
+  auth-service:
+    build: ./auth-service
+    restart: unless-stopped
+    networks: [internal]
+    environment:
+      PORT: "4000"
+      VAULT_ADDR: http://vault:8200
+      VAULT_TOKEN_FILE: /vault-tokens/auth-service
+      VAULT_PATH: common
+      # 0 = consulta la clave pública a Vault en CADA validación (para que el log lo muestre en la demo).
+      # En operación normal se usaría un valor como 60000 (caché de 60 s).
+      VAULT_KEY_TTL_MS: ${VAULT_KEY_TTL_MS:-0}
+    volumes: ["vault-tokens:/vault-tokens:ro"]
+    depends_on:
+      vault-init: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      retries: 12
+
+  # ============================ SECRET MANAGER ============================
+  vault:
+    image: hashicorp/vault:1.17
+    restart: unless-stopped
+    networks: [internal]
+    cap_add: [IPC_LOCK]
+    command: ["server", "-dev"]
+    environment:
+      VAULT_DEV_ROOT_TOKEN_ID: "${VAULT_ROOT_TOKEN:?Ejecuta primero node scripts/gen-env.mjs}"
+      VAULT_DEV_LISTEN_ADDRESS: 0.0.0.0:8200
+    healthcheck:
+      test: ["CMD-SHELL", "VAULT_ADDR=http://127.0.0.1:8200 vault status"]
+      interval: 3s
+      retries: 20
+
+  vault-init:
+    image: hashicorp/vault:1.17
+    restart: "no"
+    networks: [internal]
+    entrypoint: ["/bin/sh", "/init.sh"]
+    volumes:
+      - ./vault/init.sh:/init.sh:ro
+      - vault-tokens:/vault-tokens
+    environment:
+      VAULT_ADDR: http://vault:8200
+      VAULT_TOKEN: ${VAULT_ROOT_TOKEN}
+      SERVICE_TOKEN: ${SERVICE_TOKEN:?}
+      JWT_PUBLIC_KEY_B64: ${JWT_PUBLIC_KEY_B64:?}
+      JWT_PRIVATE_KEY_B64: ${JWT_PRIVATE_KEY_B64:?}
+      RUN_AES_KEY_B64: ${RUN_AES_KEY_B64:?}
+      RUN_BLINDINDEX_KEY_B64: ${RUN_BLINDINDEX_KEY_B64:?}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?}
+      PAYMENT_WEBHOOK_SECRET: ${PAYMENT_WEBHOOK_SECRET:?}
+      CLIENTS_DB_PASSWORD: ${CLIENTS_DB_PASSWORD:?}
+      INVENTORY_DB_PASSWORD: ${INVENTORY_DB_PASSWORD:?}
+      ORDERS_DB_PASSWORD: ${ORDERS_DB_PASSWORD:?}
+      PAYMENTS_DB_PASSWORD: ${PAYMENTS_DB_PASSWORD:?}
+    depends_on:
+      vault: { condition: service_healthy }
+
+  # ============================ 4) BACKEND (microservicios privados) ============================
+  clients:
+    <<: *backend
+    command: ["node", "scripts/start-service.mjs", "clients"]
+    environment:
+      <<: *backend-env
+      VAULT_TOKEN_FILE: /vault-tokens/clients
+      VAULT_PATHS: common,clients
+      CLIENTS_DB_HOST: db-clients
+      CLIENTS_DB_PORT: "5432"
+      CLIENTS_DB_USER: ${CLIENTS_DB_USER:-clients_user}
+      CLIENTS_DB_NAME: ${CLIENTS_DB_NAME:-clients_db}
+    volumes: ["vault-tokens:/vault-tokens:ro"]
+    depends_on:
+      vault-init: { condition: service_completed_successfully }
+      db-clients: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      retries: 20
+      start_period: 15s
+
+  inventory:
+    <<: *backend
+    command: ["node", "scripts/start-service.mjs", "inventory"]
+    environment:
+      <<: *backend-env
+      VAULT_TOKEN_FILE: /vault-tokens/inventory
+      VAULT_PATHS: common,inventory
+      INVENTORY_DB_HOST: db-inventory
+      INVENTORY_DB_PORT: "5432"
+      INVENTORY_DB_USER: ${INVENTORY_DB_USER:-inventory_user}
+      INVENTORY_DB_NAME: ${INVENTORY_DB_NAME:-inventory_db}
+    volumes: ["vault-tokens:/vault-tokens:ro"]
+    depends_on:
+      vault-init: { condition: service_completed_successfully }
+      db-inventory: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3002/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      retries: 20
+      start_period: 15s
+
+  orders:
+    <<: *backend
+    command: ["node", "scripts/start-service.mjs", "orders"]
+    environment:
+      <<: *backend-env
+      VAULT_TOKEN_FILE: /vault-tokens/orders
+      VAULT_PATHS: common,orders
+      ORDERS_DB_HOST: db-orders
+      ORDERS_DB_PORT: "5432"
+      ORDERS_DB_USER: ${ORDERS_DB_USER:-orders_user}
+      ORDERS_DB_NAME: ${ORDERS_DB_NAME:-orders_db}
+    volumes: ["vault-tokens:/vault-tokens:ro"]
+    depends_on:
+      vault-init: { condition: service_completed_successfully }
+      db-orders: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3003/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      retries: 20
+      start_period: 15s
+
+  payments:
+    <<: *backend
+    command: ["node", "scripts/start-service.mjs", "payments"]
+    environment:
+      <<: *backend-env
+      VAULT_TOKEN_FILE: /vault-tokens/payments
+      VAULT_PATHS: common,payments
+      PAYMENTS_DB_HOST: db-payments
+      PAYMENTS_DB_PORT: "5432"
+      PAYMENTS_DB_USER: ${PAYMENTS_DB_USER:-payments_user}
+      PAYMENTS_DB_NAME: ${PAYMENTS_DB_NAME:-payments_db}
+    volumes: ["vault-tokens:/vault-tokens:ro"]
+    depends_on:
+      vault-init: { condition: service_completed_successfully }
+      db-payments: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3004/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      retries: 20
+      start_period: 15s
+
+  graphql:
+    <<: *backend
+    command: ["node", "scripts/start-service.mjs", "graphql"]
+    environment:
+      <<: *backend-env
+      VAULT_TOKEN_FILE: /vault-tokens/graphql
+      VAULT_PATHS: common
+    volumes: ["vault-tokens:/vault-tokens:ro"]
+    depends_on:
+      vault-init: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3005/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      retries: 20
+      start_period: 15s
+
+  # ============================ 5) PERSISTENCIA (una base por servicio) ============================
+  db-clients:
+    <<: *pg
+    environment:
+      POSTGRES_USER: ${CLIENTS_DB_USER:-clients_user}
+      POSTGRES_PASSWORD: ${CLIENTS_DB_PASSWORD:?}
+      POSTGRES_DB: ${CLIENTS_DB_NAME:-clients_db}
+    volumes: ["clients-data:/var/lib/postgresql/data"]
+
+  db-inventory:
+    <<: *pg
+    environment:
+      POSTGRES_USER: ${INVENTORY_DB_USER:-inventory_user}
+      POSTGRES_PASSWORD: ${INVENTORY_DB_PASSWORD:?}
+      POSTGRES_DB: ${INVENTORY_DB_NAME:-inventory_db}
+    volumes: ["inventory-data:/var/lib/postgresql/data"]
+
+  db-orders:
+    <<: *pg
+    environment:
+      POSTGRES_USER: ${ORDERS_DB_USER:-orders_user}
+      POSTGRES_PASSWORD: ${ORDERS_DB_PASSWORD:?}
+      POSTGRES_DB: ${ORDERS_DB_NAME:-orders_db}
+    volumes: ["orders-data:/var/lib/postgresql/data"]
+
+  db-payments:
+    <<: *pg
+    environment:
+      POSTGRES_USER: ${PAYMENTS_DB_USER:-payments_user}
+      POSTGRES_PASSWORD: ${PAYMENTS_DB_PASSWORD:?}
+      POSTGRES_DB: ${PAYMENTS_DB_NAME:-payments_db}
+    volumes: ["payments-data:/var/lib/postgresql/data"]

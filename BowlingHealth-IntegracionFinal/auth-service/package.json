@@ -1,0 +1,9 @@
+{
+  "name": "bowling-auth-service",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Auth Service: valida identidad (JWT RS256) y autoriza por rol antes de que el API Gateway enrute",
+  "type": "module",
+  "scripts": { "start": "node server.mjs" },
+  "dependencies": { "jsonwebtoken": "^9.0.2" }
+}

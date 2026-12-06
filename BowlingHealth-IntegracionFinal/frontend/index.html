@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bowling Health</title>
+  <link rel="icon" type="image/png" href="img/logo.png">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;800&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body data-modo="tienda">
+  <a class="saltar" href="#vista">Saltar al contenido</a>
+
+  <header class="topbar">
+    <a class="marca" href="#/menu" aria-label="Ir al inicio">
+      <img class="marca__logo" src="img/logo.png" alt="">
+      <span id="marca-nombre">Bowling Health</span>
+    </a>
+    <div class="topbar__acciones">
+      <button id="btn-carrito" class="btn-carrito" type="button" aria-label="Abrir carrito">🛒 <span id="contador-carrito">0</span></button>
+      <button id="btn-cuenta" class="btn-texto" type="button">Iniciar sesión</button>
+    </div>
+  </header>
+
+  <div class="app">
+    <nav id="nav" class="nav" aria-label="Principal"></nav>
+    <main id="vista" class="vista" tabindex="-1" aria-live="polite"></main>
+  </div>
+
+  <footer class="footer" id="pie"></footer>
+
+  <div id="toasts" class="toasts" role="status" aria-live="polite"></div>
+
+  <!-- Carrito (panel lateral) -->
+  <dialog id="dlg-carrito" class="dialogo dialogo--lateral" aria-labelledby="carrito-titulo">
+    <div class="dialogo__contenido">
+      <div class="dialogo__cabecera">
+        <h2 id="carrito-titulo">Tu carrito</h2>
+        <button type="button" class="btn-cerrar" data-cerrar aria-label="Cerrar carrito">✕</button>
+      </div>
+      <div id="items-carrito"></div>
+      <p class="carrito__total">Subtotal: <strong id="total-carrito">$0</strong></p>
+      <p class="nota">El costo de despacho se suma al confirmar el pedido.</p>
+      <div class="acciones">
+        <button type="button" class="btn btn--primario" id="btn-pagar">Continuar con la compra</button>
+        <button type="button" class="btn btn--secundario" id="btn-vaciar">Vaciar carrito</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Ventana genérica (formularios, detalle, boleta, etc.) -->
+  <dialog id="dlg" class="dialogo dialogo--centro" aria-labelledby="dlg-titulo">
+    <div class="dialogo__contenido">
+      <div class="dialogo__cabecera">
+        <h2 id="dlg-titulo"></h2>
+        <button type="button" class="btn-cerrar" data-cerrar aria-label="Cerrar">✕</button>
+      </div>
+      <div id="dlg-cuerpo"></div>
+    </div>
+  </dialog>
+
+  <!-- Confirmación -->
+  <dialog id="dlg-confirmar" class="dialogo dialogo--centro dialogo--chico" aria-labelledby="confirmar-titulo">
+    <div class="dialogo__contenido">
+      <h2 id="confirmar-titulo">Confirmar</h2>
+      <p id="confirmar-texto"></p>
+      <div class="acciones acciones--fin">
+        <button type="button" class="btn btn--secundario" id="confirmar-no">Cancelar</button>
+        <button type="button" class="btn btn--primario" id="confirmar-si">Aceptar</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div id="print-area" aria-hidden="true"></div>
+
+  <script src="config.js"></script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

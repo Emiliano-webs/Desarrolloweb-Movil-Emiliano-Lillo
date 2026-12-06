@@ -1,0 +1,326 @@
+{
+  "version": "v0.1",
+  "fecha": "2026-11-24",
+  "pruebas": [
+    {
+      "id": "P01",
+      "nombre": "Catálogo y promos como visitante",
+      "flujo": "F01",
+      "req": "R01",
+      "ca": "CA01",
+      "rc": "RC1",
+      "tipo": "Éxito",
+      "modo": "Automatizada (node validacion/run.mjs)"
+    },
+    {
+      "id": "P02",
+      "nombre": "Catálogo: ausencia, validación y no disponibles",
+      "flujo": "F01",
+      "req": "R01",
+      "ca": "CA02",
+      "rc": "RC1",
+      "tipo": "Rechazo / límite",
+      "modo": "Automatizada (node validacion/run.mjs)"
+    },
+    {
+      "id": "P03",
+      "nombre": "Catálogo con Inventory caído y recuperación",
+      "flujo": "F01",
+      "req": "R01",
+      "ca": "CA03",
+      "rc": "RC1",
+      "tipo": "Fallo / recuperación",
+      "modo": "Automatizada + --docker"
+    },
+    {
+      "id": "P04",
+      "nombre": "Crear pedido: éxito y persistencia",
+      "flujo": "F05",
+      "req": "R05",
+      "ca": "CA04",
+      "rc": "RC2",
+      "tipo": "Éxito",
+      "modo": "Automatizada (node validacion/run.mjs)"
+    },
+    {
+      "id": "P05",
+      "nombre": "Crear pedido: rechazos y datos manipulados",
+      "flujo": "F05",
+      "req": "R05",
+      "ca": "CA05",
+      "rc": "RC2",
+      "tipo": "Rechazo",
+      "modo": "Automatizada (node validacion/run.mjs)"
+    },
+    {
+      "id": "P06",
+      "nombre": "Crear pedido: reintento con Idempotency-Key",
+      "flujo": "F05",
+      "req": "R05",
+      "ca": "CA06",
+      "rc": "RC2",
+      "tipo": "Límite / recuperación",
+      "modo": "Automatizada (node validacion/run.mjs)"
+    },
+    {
+      "id": "P07",
+      "nombre": "Crear pedido: stock insuficiente",
+      "flujo": "F05",
+      "req": "R05",
+      "ca": "CA07",
+      "rc": "RC2",
+      "tipo": "Límite",
+      "modo": "Automatizada (node validacion/run.mjs)"
+    },
+    {
+      "id": "P08",
+      "nombre": "Iniciar pago",
+      "flujo": "F06",
+      "req": "R06",
+      "ca": "CA08",
+      "rc": "RC2",
+      "tipo": "Éxito",
+      "modo": "Automatizada (node validacion/run.mjs)"
+    },
+    {
+      "id": "P09",
+      "nombre": "Confirmación de pago por webhook firmado",
+      "flujo": "F06",
+      "req": "R06",
+      "ca": "CA09",
+      "rc": "RC2",
+      "tipo": "Éxito",
+      "modo": "Automatizada (node validacion/run.mjs)"
+    },
+    {
+      "id": "P10",
+      "nombre": "Webhook: firma inválida, monto distinto y duplicado",
+      "flujo": "F06",
+      "req": "R06",
+      "ca": "CA10",
+      "rc": "RC2",
+      "tipo": "Rechazo",
+      "modo": "Automatizada (node validacion/run.mjs)"
+    },
+    {
+      "id": "P11",
+      "nombre": "Crear pedido con dependencia privada caída y recuperación",
+      "flujo": "F05",
+      "req": "R05",
+      "ca": "CA11",
+      "rc": "RC2",
+      "tipo": "Fallo / recuperación",
+      "modo": "Automatizada + --docker"
+    },
+    {
+      "id": "P12",
+      "nombre": "Consultar pedidos propios y persistencia entre sesiones",
+      "flujo": "F07",
+      "req": "R07",
+      "ca": "CA12",
+      "rc": "RC3",
+      "tipo": "Éxito",
+      "modo": "Automatizada (node validacion/run.mjs)"
+    },
+    {
+      "id": "P13",
+      "nombre": "Acceso sin sesión, token inválido y rotación de refresh",
+      "flujo": "F03",
+      "req": "R03",
+      "ca": "CA13",
+      "rc": "RC3",
+      "tipo": "Rechazo",
+      "modo": "Automatizada (node validacion/run.mjs)"
+    },
+    {
+      "id": "P14",
+      "nombre": "Rol sin permiso",
+      "flujo": "F15",
+      "req": "R15",
+      "ca": "CA14",
+      "rc": "RC3",
+      "tipo": "Rechazo",
+      "modo": "Automatizada (node validacion/run.mjs)"
+    },
+    {
+      "id": "P15",
+      "nombre": "Recurso ajeno (pedido y pago de otro cliente)",
+      "flujo": "F15",
+      "req": "R15",
+      "ca": "CA15",
+      "rc": "RC3",
+      "tipo": "Rechazo",
+      "modo": "Automatizada (node validacion/run.mjs)"
+    },
+    {
+      "id": "P16",
+      "nombre": "Servicios privados no alcanzables desde fuera",
+      "flujo": "F15",
+      "req": "R15",
+      "ca": "CA16",
+      "rc": "RC3",
+      "tipo": "Rechazo",
+      "modo": "Automatizada (node validacion/run.mjs)"
+    },
+    {
+      "id": "P17",
+      "nombre": "Sesión expirada en la interfaz",
+      "flujo": "F03",
+      "req": "R03",
+      "ca": "CA17",
+      "rc": "RC3",
+      "tipo": "Límite / recuperación",
+      "modo": "Manual (protocolo de interfaz)"
+    },
+    {
+      "id": "P18",
+      "nombre": "GraphQL: agregación real de tres subsistemas",
+      "flujo": "F16",
+      "req": "R16",
+      "ca": "CA18",
+      "rc": "RC4",
+      "tipo": "Éxito",
+      "modo": "Automatizada (node validacion/run.mjs)"
+    },
+    {
+      "id": "P19",
+      "nombre": "GraphQL: permisos por recurso y por rol",
+      "flujo": "F16",
+      "req": "R16",
+      "ca": "CA19",
+      "rc": "RC4",
+      "tipo": "Rechazo",
+      "modo": "Automatizada (node validacion/run.mjs)"
+    },
+    {
+      "id": "P20",
+      "nombre": "GraphQL: consulta que excede el límite",
+      "flujo": "F16",
+      "req": "R16",
+      "ca": "CA20",
+      "rc": "RC4",
+      "tipo": "Límite",
+      "modo": "Automatizada (node validacion/run.mjs)"
+    },
+    {
+      "id": "P21",
+      "nombre": "GraphQL: Payments caído (error parcial)",
+      "flujo": "F16",
+      "req": "R16",
+      "ca": "CA21",
+      "rc": "RC4",
+      "tipo": "Fallo / recuperación",
+      "modo": "Automatizada + --docker"
+    },
+    {
+      "id": "P22",
+      "nombre": "Registro y verificación de cuenta",
+      "flujo": "F02",
+      "req": "R02",
+      "ca": "CA22",
+      "rc": "—",
+      "tipo": "Éxito y rechazo",
+      "modo": "Automatizada (node validacion/run.mjs)"
+    },
+    {
+      "id": "P23",
+      "nombre": "Cuenta y direcciones en la interfaz",
+      "flujo": "F04",
+      "req": "R04",
+      "ca": "CA23",
+      "rc": "—",
+      "tipo": "Éxito y rechazo",
+      "modo": "Manual (protocolo de interfaz)"
+    },
+    {
+      "id": "P24",
+      "nombre": "Caja virtual: venta y duplicado",
+      "flujo": "F09",
+      "req": "R09",
+      "ca": "CA24",
+      "rc": "—",
+      "tipo": "Éxito y rechazo",
+      "modo": "Manual (protocolo de interfaz)"
+    },
+    {
+      "id": "P25",
+      "nombre": "Despacho: transiciones permitidas y salto inválido",
+      "flujo": "F10",
+      "req": "R10",
+      "ca": "CA25",
+      "rc": "—",
+      "tipo": "Éxito y rechazo",
+      "modo": "Manual (protocolo de interfaz)"
+    },
+    {
+      "id": "P26",
+      "nombre": "Administración de productos y efecto en el catálogo",
+      "flujo": "F11",
+      "req": "R11",
+      "ca": "CA26",
+      "rc": "—",
+      "tipo": "Éxito y rechazo",
+      "modo": "Manual (protocolo de interfaz)"
+    },
+    {
+      "id": "P27",
+      "nombre": "Usuarios internos: roles y último ADMIN",
+      "flujo": "F13",
+      "req": "R13",
+      "ca": "CA27",
+      "rc": "—",
+      "tipo": "Éxito y rechazo",
+      "modo": "Manual (protocolo de interfaz)"
+    },
+    {
+      "id": "P28",
+      "nombre": "Reporte de ventas: rangos válidos e inválidos",
+      "flujo": "F14",
+      "req": "R14",
+      "ca": "CA28",
+      "rc": "—",
+      "tipo": "Éxito y rechazo",
+      "modo": "Automatizada (node validacion/run.mjs)"
+    },
+    {
+      "id": "P29",
+      "nombre": "Recorrido completo en escritorio (1366×768)",
+      "flujo": "F05",
+      "req": "R17",
+      "ca": "CA29",
+      "rc": "RC2",
+      "tipo": "Éxito y rechazo",
+      "modo": "Manual (protocolo de interfaz)"
+    },
+    {
+      "id": "P30",
+      "nombre": "Recorrido completo en móvil (390×844, emulado)",
+      "flujo": "F05",
+      "req": "R17",
+      "ca": "CA30",
+      "rc": "RC2",
+      "tipo": "Éxito y rechazo",
+      "modo": "Manual (protocolo de interfaz)"
+    },
+    {
+      "id": "P31",
+      "nombre": "Anular compra desde el panel ADMIN (GraphQL) con Payments caído",
+      "flujo": "F08",
+      "req": "R08",
+      "ca": "CA31",
+      "rc": "RC4",
+      "tipo": "Éxito y fallo",
+      "modo": "Manual (protocolo de interfaz)"
+    },
+    {
+      "id": "P32",
+      "nombre": "Administración de clientes",
+      "flujo": "F12",
+      "req": "R12",
+      "ca": "CA32",
+      "rc": "—",
+      "tipo": "Éxito y rechazo",
+      "modo": "Manual (protocolo de interfaz)"
+    }
+  ]
+}

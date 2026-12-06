@@ -1,0 +1,42 @@
+{
+  "name": "bowling-health-backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Backend del Caso 21 - Bowling Health (Evaluación Unidad 2)",
+  "scripts": {
+    "keys": "node scripts/gen-env.mjs",
+    "db:up": "docker compose up -d",
+    "db:down": "docker compose down",
+    "dev:clients": "tsx watch services/clients/src/index.ts",
+    "dev:inventory": "tsx watch services/inventory/src/index.ts",
+    "dev:orders": "tsx watch services/orders/src/index.ts",
+    "dev:payments": "tsx watch services/payments/src/index.ts",
+    "dev:graphql": "tsx watch services/graphql/src/index.ts",
+    "dev:all": "concurrently -n clients,inventory,orders,payments,graphql -c blue,green,yellow,magenta,cyan \"npm:dev:clients\" \"npm:dev:inventory\" \"npm:dev:orders\" \"npm:dev:payments\" \"npm:dev:graphql\"",
+    "typecheck": "tsc --noEmit",
+    "load": "node scripts/load-test.mjs",
+    "load:selftest": "node scripts/load-test.mjs --selftest",
+    "test:e2e": "npx newman run postman/BowlingHealth.postman_collection.json -e postman/local.postman_environment.json"
+  },
+  "dependencies": {
+    "argon2": "^0.41.1",
+    "dataloader": "^2.2.2",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
+    "graphql": "^16.9.0",
+    "graphql-yoga": "^5.10.4",
+    "helmet": "^8.0.0",
+    "jsonwebtoken": "^9.0.2",
+    "pg": "^8.13.1",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@types/express": "^4.17.21",
+    "@types/jsonwebtoken": "^9.0.7",
+    "@types/node": "^22.10.0",
+    "@types/pg": "^8.11.10",
+    "concurrently": "^9.1.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}
